@@ -1,5 +1,6 @@
 import { supabase } from '../lib/supabase';
-import { Category, Expense, Product, Report, Sale } from './types';
+import { Category, Customer, Expense, KhataEntry, Product, ProductDetail, Report, Sale } from './types';
+import { normPhone } from '../utils/phone';
 
 const unwrap = <T,>(res: { data: T | null; error: { message: string } | null }): T => {
   if (res.error) throw new Error(res.error.message);
@@ -32,7 +33,69 @@ export const findByBarcode = async (raw: string): Promise<Product | null> => {
   return rows[0] ?? null;
 };
 
-export type ProductInput = Partial<Omit<Product, 'id' | 'is_active' | 'stock'>> & {
+/** Everything the product detail screen shows: the product plus its sales and restock history. */
+export const getProductDetail = async (id: string): Promise<ProductDetail> => {
+  const now = new Date();
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate());
+  const daysAgo = (n: number) => new Date(today.getTime() - n * 86400000);
+  const since30 = daysAgo(29); // today + the 29 days before it
+
+  const [prodRes, itemsRes, lastSaleRes, restockRes] = await Promise.all([
+    supabase.from('products').select('*, categories(name)').eq('id', id).single(),
+    supabase
+      .from('sale_items')
+      .select('qty, line_total, purchase_price, sales!inner(created_at, status)')
+      .eq('product_id', id)
+      .eq('sales.status', 'completed')
+      .gte('sales.created_at', since30.toISOString())
+      .limit(5000),
+    supabase
+      .from('sales')
+      .select('created_at, sale_items!inner(product_id)')
+      .eq('sale_items.product_id', id)
+      .eq('status', 'completed')
+      .order('created_at', { ascending: false })
+      .limit(1),
+    supabase
+      .from('stock_movements')
+      .select('change, created_at, supplier')
+      .eq('product_id', id)
+      .in('type', ['opening', 'purchase'])
+      .order('created_at', { ascending: false })
+      .limit(1),
+  ]);
+
+  const row = unwrap<Product & { categories: { name: string } | null }>(prodRes as any);
+  const items = unwrap<{ qty: number; line_total: number; purchase_price: number; sales: { created_at: string } }[]>(
+    itemsRes as any,
+  );
+  const lastSale = unwrap<{ created_at: string }[]>(lastSaleRes as any)[0];
+  const restock = unwrap<{ change: number; created_at: string; supplier: string | null }[]>(restockRes as any)[0];
+
+  const t7 = daysAgo(6).getTime();
+  const t1 = today.getTime();
+  const stats = { today: 0, d7: 0, d30: 0, revenue30: 0, profit30: 0 };
+  for (const it of items) {
+    const at = new Date(it.sales.created_at).getTime();
+    const qty = Number(it.qty);
+    stats.d30 += qty;
+    if (at >= t7) stats.d7 += qty;
+    if (at >= t1) stats.today += qty;
+    stats.revenue30 += Number(it.line_total);
+    stats.profit30 += Number(it.line_total) - qty * Number(it.purchase_price);
+  }
+
+  const { categories, ...product } = row;
+  return {
+    product,
+    category: categories?.name ?? null,
+    sold: stats,
+    lastSoldAt: lastSale?.created_at ?? null,
+    lastRestock: restock ? { qty: Number(restock.change), at: restock.created_at, supplier: restock.supplier } : null,
+  };
+};
+
+export type ProductInput =Partial<Omit<Product, 'id' | 'is_active' | 'stock'>> & {
   name: string;
   sale_price: number;
 };
@@ -42,13 +105,12 @@ export const createProduct = async (p: ProductInput, openingStock: number) => {
     await supabase.from('products').insert(p).select().single(),
   );
   if (openingStock > 0) {
-    unwrap(
-      await supabase.rpc('adjust_stock', {
-        p_product: row.id,
-        p_change: openingStock,
-        p_type: 'opening',
-      }),
-    );
+    const res = await supabase.rpc('adjust_stock', { p_product: row.id, p_change: openingStock, p_type: 'opening' });
+    if (res.error) {
+      // otherwise a retry would create the product a second time
+      await supabase.from('products').delete().eq('id', row.id);
+      throw new Error(res.error.message);
+    }
   }
   return row;
 };
@@ -85,6 +147,10 @@ export const listCategories = async (): Promise<Category[]> =>
 export const createCategory = async (name: string): Promise<Category> =>
   unwrap(await supabase.from('categories').insert({ name }).select('id,name').single());
 
+/** Products in this category stay, just without a category (FK is ON DELETE SET NULL). */
+export const deleteCategory = async (id: string) =>
+  unwrap(await supabase.from('categories').delete().eq('id', id));
+
 // ---------- sales ----------
 export const createSale = async (a: {
   items: { product_id: string; qty: number; unit_price: number; discount: number }[];
@@ -93,6 +159,8 @@ export const createSale = async (a: {
   customer_phone: string | null;
   payment_method: string;
   paid: number | null;
+  /** Credit sales only: an extra amount the customer asked to add to their khata. */
+  khataExtra?: number;
 }): Promise<string> =>
   unwrap(
     await supabase.rpc('create_sale', {
@@ -102,6 +170,7 @@ export const createSale = async (a: {
       p_customer_phone: a.customer_phone,
       p_payment_method: a.payment_method,
       p_paid: a.paid,
+      p_khata_extra: a.khataExtra ?? 0,
     }),
   );
 
@@ -132,8 +201,12 @@ export const listExpenses = async (): Promise<Expense[]> =>
       .limit(300),
   );
 
+const localDay = (d = new Date()) =>
+  `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+
+/** spent_on is the phone's local date; the DB default would use UTC and file late-night expenses under yesterday. */
 export const addExpense = async (e: { title: string; amount: number; category: string | null }) =>
-  unwrap(await supabase.from('expenses').insert(e));
+  unwrap(await supabase.from('expenses').insert({ ...e, spent_on: localDay() }));
 
 export const deleteExpense = async (id: string) =>
   unwrap(await supabase.from('expenses').delete().eq('id', id));
@@ -160,3 +233,57 @@ export const updateShop = async (
     receipt_footer: string;
   }>,
 ) => unwrap(await supabase.from('shops').update(s).eq('id', id));
+
+// ---------- udhaar book (khata) ----------
+const asCustomer = (c: any): Customer => ({ ...c, balance: Number(c.balance) });
+
+export const listCustomers = async (): Promise<Customer[]> =>
+  unwrap<any[]>(
+    await supabase.from('customer_balances').select('*').order('last_entry_at', { ascending: false, nullsFirst: false }).limit(2000),
+  ).map(asCustomer);
+
+export const getCustomer = async (id: string): Promise<Customer> =>
+  asCustomer(unwrap(await supabase.from('customer_balances').select('*').eq('id', id).single()));
+
+export const findCustomerByPhone = async (phone: string): Promise<Customer | null> => {
+  const p = normPhone(phone);
+  if (!p) return null;
+  const rows = unwrap<any[]>(await supabase.from('customer_balances').select('*').eq('phone', p).limit(1));
+  return rows[0] ? asCustomer(rows[0]) : null;
+};
+
+export const createCustomer = async (name: string, phone: string): Promise<string> =>
+  unwrap<{ id: string }>(
+    await supabase.from('customers').insert({ name: name.trim(), phone }).select('id').single(),
+  ).id;
+
+export const updateCustomer = async (id: string, name: string, phone: string) =>
+  unwrap(await supabase.from('customers').update({ name: name.trim(), phone }).eq('id', id));
+
+export const deleteCustomer = async (id: string) =>
+  unwrap(await supabase.from('customers').delete().eq('id', id));
+
+export const listKhata = async (customerId: string): Promise<KhataEntry[]> =>
+  unwrap<KhataEntry[]>(
+    await supabase.from('khata_entries').select('*').eq('customer_id', customerId).order('created_at', { ascending: false }).limit(1000),
+  ).map(e => ({ ...e, amount: Number(e.amount) }));
+
+export const addKhataEntry = async (e: { customer_id: string; type: 'gave' | 'got'; amount: number; note: string | null }) =>
+  unwrap(await supabase.from('khata_entries').insert(e));
+
+export const deleteKhataEntry = async (id: string) =>
+  unwrap(await supabase.from('khata_entries').delete().eq('id', id));
+
+// ---------- account ----------
+/** Permanently deletes the signed-in user, their shop and every record that belongs to it. */
+export const deleteMyAccount = async (shopId: string) => {
+  // storage can't be cleared from SQL, so remove the shop's photos first (best effort)
+  const bucket = supabase.storage.from('shop-assets');
+  for (let i = 0; i < 20; i++) {
+    const { data } = await bucket.list(shopId, { limit: 100 });
+    if (!data?.length) break;
+    const { error } = await bucket.remove(data.map(f => `${shopId}/${f.name}`));
+    if (error) break;
+  }
+  unwrap(await supabase.rpc('delete_my_account'));
+};

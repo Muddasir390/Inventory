@@ -52,13 +52,8 @@ export const LoginScreen = ({ navigation }: any) => {
         secureTextEntry
         icon={<Lock size={18} color={colors.textMuted} />}
       />
-      <Pressable
-        onPress={() => navigation.navigate('Forgot')}
-        style={{ alignSelf: 'flex-end', marginBottom: 18 }}>
-        <Text style={{ color: colors.primary, fontWeight: '600' }}>
-          {t('auth.forgot')}
-        </Text>
-      </Pressable>
+      {/* "Forgot password?" link hidden for now; ForgotPasswordScreen is still registered. */}
+      <View style={{ height: 4 }} />
       <Button title={t('auth.signIn')} onPress={submit} loading={loading} />
       <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 22, gap: 6 }}>
         <Text style={{ color: colors.textMuted }}>{t('auth.noAccount')}</Text>

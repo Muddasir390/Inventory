@@ -21,11 +21,12 @@ const ur: typeof en = {
   validation: {
     required: 'یہ خانہ ضروری ہے', email: 'درست ای میل درج کریں',
     passwordShort: 'کم از کم 6 حروف استعمال کریں', passwordMatch: 'پاس ورڈ مماثل نہیں',
+    phone: 'درست فون نمبر درج کریں',
   },
   tabs: { home: 'ہوم', products: 'مصنوعات', sell: 'فروخت', profit: 'منافع', settings: 'سیٹنگز' },
   home: {
     hello: 'السلام علیکم', todaySales: 'آج کی فروخت', todayProfit: 'آج کا خالص منافع',
-    products: 'مصنوعات', lowStock: 'کم اسٹاک', scan: 'اسکین',
+    products: 'مصنوعات', lowStock: 'کم اسٹاک', scan: 'اسکین', check: 'پروڈکٹ چیک',
   },
   products: {
     search: 'نام، بارکوڈ یا SKU تلاش کریں', all: 'تمام', empty: 'ابھی کوئی پروڈکٹ نہیں۔ + دبا کر شامل کریں۔',
@@ -34,6 +35,7 @@ const ur: typeof en = {
     purchasePrice: 'خرید ریٹ (PKR)', openingStock: 'ابتدائی اسٹاک (اس وقت کتنا ہے)', lowLevel: 'کم اسٹاک الرٹ',
     unit: 'اکائی', deleteTitle: 'پروڈکٹ حذف کریں؟', deleteMsg: 'یہ فہرست سے ہٹ جائے گی۔ پرانی فروخت محفوظ رہے گی۔',
     dupBarcode: 'یہ بارکوڈ کسی اور پروڈکٹ میں استعمال ہو رہا ہے۔',
+    deleteCatTitle: '"{{name}}" حذف کریں؟', deleteCatMsg: 'اس زمرے کی مصنوعات باقی رہیں گی، بس ان کا زمرہ نہیں رہے گا۔',
   },
   stock: {
     title: 'اسٹاک اِن', purchase: 'خریداری', adjustment: 'ایڈجسٹ', current: 'اسٹاک میں',
@@ -42,12 +44,38 @@ const ur: typeof en = {
     addMore: '+ اسٹاک', onlyLeft: 'صرف {{n}} اسٹاک میں ہیں', inStockNow: 'اسٹاک میں',
     needQty: 'پروڈکٹ چنیں اور مقدار لکھیں۔', adjust: 'اسٹاک شامل / ایڈجسٹ کریں',
   },
-  labels: { title: 'بارکوڈ لیبل', copies: 'لیبلز کی تعداد', print: 'بارکوڈ لیبل پرنٹ کریں' },
+  detail: {
+    title: 'پروڈکٹ کی تفصیل', price: 'قیمت', salePrice: 'فروخت قیمت', cost: 'لاگت', perUnit: 'منافع / فی یونٹ',
+    sold: 'فروخت شدہ مقدار', revenue30: 'فروخت (30 دن)', profit30: 'منافع (30 دن)', lastSold: 'آخری فروخت',
+    lastRestock: 'آخری بار اسٹاک ڈالا', never: 'کبھی نہیں', lowWarn: 'کم اسٹاک: {{n}} یا اس سے کم', scanAnother: 'اگلی پروڈکٹ اسکین کریں',
+  },
+  pack: { price: 'خرید قیمت (PKR)', for: 'کتنے {{unit}} کی', perUnit: 'فی {{unit}}' },
+  lookup: { scan: 'بارکوڈ اسکین کریں', scanSub: 'کیمرہ پروڈکٹ پر رکھیں', noMatch: 'کوئی پروڈکٹ نہیں ملی۔' },
+  khata: {
+    title: 'ادھار کھاتہ', search: 'نام یا فون تلاش کریں', empty: 'ابھی کوئی گاہک نہیں۔ + دبا کر شامل کریں۔',
+    youGet: 'آپ کو ملنے ہیں', youGive: 'آپ نے دینے ہیں', willGet: 'آپ کو ملنے ہیں', willGive: 'آپ نے دینے ہیں', settled: 'حساب برابر',
+    addCustomer: 'گاہک شامل کریں', editCustomer: 'گاہک میں ترمیم', nameReq: 'گاہک کا نام *', phoneReq: 'فون نمبر *',
+    dupPhone: 'اس فون نمبر کا گاہک پہلے سے موجود ہے۔',
+    gave: 'ادھار دیا', got: 'وصول ہوا', gaveBtn: 'دیے', gotBtn: 'ملے',
+    gaveTitle: 'آپ نے دیے (ادھار)', gotTitle: 'آپ کو ملے (ادائیگی)', amount: 'رقم (PKR)', note: 'نوٹ (اختیاری)',
+    needAmount: 'رقم درج کریں', entries: 'اندراجات', noEntries: 'ابھی کوئی اندراج نہیں۔', bal: 'بقایا',
+    longPress: 'حذف کرنے کے لیے اندراج کو دبا کر رکھیں۔', deleteEntry: 'یہ اندراج حذف کریں؟',
+    deleteCustomer: 'گاہک حذف کریں؟', deleteCustomerMsg: '{{name}} اور ان کا پورا کھاتہ حذف ہو جائے گا۔',
+    sendWhatsApp: 'کھاتہ واٹس ایپ پر بھیجیں', noWhatsApp: 'واٹس ایپ نہیں کھل سکا۔',
+    msgHello: '{{name}} کا کھاتہ', msgAll: 'تمام اندراجات:', msgRecent: 'آخری {{n}} اندراجات:',
+    msgDue: 'بقایا رقم: {{amount}}', msgAdvance: 'ہمارے پاس ایڈوانس: {{amount}}', msgSettled: 'حساب برابر ہے۔ شکریہ!',
+    homeSub: '{{n}} گاہکوں کا ادھار باقی ہے',
+    existing: 'موجودہ کھاتہ: {{name}} · بقایا {{amount}}', willCreate: 'اس گاہک کا نیا کھاتہ بنے گا',
+    paidNow: 'ابھی ادا کیے (اختیاری)', extra: 'کھاتے میں اضافی رقم (اختیاری)', extraLine: 'اضافی رقم',
+    toKhata: 'کھاتے میں شامل', newBalance: 'کھاتے کا نیا بقایا',
+  },
+  labels: { noBarcode: 'پہلے اس پروڈکٹ کا بارکوڈ محفوظ کریں۔', title: 'بارکوڈ لیبل', copies: 'لیبلز کی تعداد', print: 'بارکوڈ لیبل پرنٹ کریں' },
   scan: {
     addToBill: 'بل میں شامل کریں', scanNext: 'اگلا اسکین', yourBill: 'آپ کا بل', checkout: 'چیک آؤٹ', emptyBill: 'ابھی کوئی آئٹم نہیں', inBill: 'بل میں',
     hint: 'کیمرہ بارکوڈ پر رکھیں', permission: 'بارکوڈ اسکین کے لیے کیمرے کی اجازت درکار ہے۔',
     viewBill: 'بل دیکھیں', added: 'بل میں شامل', total: 'کل',
     noCamera: 'کیمرہ نہیں ملا۔', openSettings: 'سیٹنگز کھولیں', notFound: 'نہیں ملا',
+    lookupHint: 'تفصیل دیکھنے کے لیے پروڈکٹ اسکین کریں', addAsNew: 'نئی پروڈکٹ کے طور پر شامل کریں',
   },
   sell: {
     searchHint: 'پروڈکٹ تلاش یا اسکین کریں', empty: 'کارٹ خالی ہے۔ آئٹم شامل کرنے کے لیے تلاش یا اسکین کریں۔',
@@ -77,6 +105,9 @@ const ur: typeof en = {
     language: 'زبان', account: 'اکاؤنٹ', signOut: 'سائن آؤٹ',
     exportProducts: 'پروڈکٹس ایکسپورٹ (CSV)', exportSales: 'فروخت ایکسپورٹ (CSV)',
     restartRtl: 'زبان کا لے آؤٹ لاگو کرنے کے لیے ایپ بند کر کے دوبارہ کھولیں۔',
+    deleteAccount: 'اکاؤنٹ حذف کریں', deleting: 'حذف ہو رہا ہے…', deleteYes: 'ہاں، سب کچھ حذف کریں',
+    deleteTitle: 'اکاؤنٹ مستقل طور پر حذف کریں؟',
+    deleteMsg: 'آپ کا لاگ اِن، دکان، مصنوعات، فروخت، اخراجات اور ادھار کھاتہ مستقل طور پر حذف ہو جائیں گے۔ یہ واپس نہیں ہو سکتا۔',
   },
 };
 export default ur;

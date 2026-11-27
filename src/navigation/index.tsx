@@ -23,6 +23,10 @@ import { ExpensesScreen } from '../screens/main/ExpensesScreen';
 import { ProfitScreen } from '../screens/main/ProfitScreen';
 import { ShopProfileScreen } from '../screens/main/ShopProfileScreen';
 import { ScannerScreen } from '../screens/main/ScannerScreen';
+import { ProductDetailScreen } from '../screens/main/ProductDetailScreen';
+import { KhataScreen } from '../screens/main/KhataScreen';
+import { CheckItemScreen } from '../screens/main/CheckItemScreen';
+import { CustomerKhataScreen } from '../screens/main/CustomerKhataScreen';
 
 const Stack = createNativeStackNavigator();
 const Tabs = createBottomTabNavigator();
@@ -54,6 +58,10 @@ const AppStack = () => (
   <Stack.Navigator screenOptions={{ headerShown: false, animation: 'slide_from_right', animationDuration: 240 }}>
     <Stack.Screen name="Tabs" component={MainTabs} />
     <Stack.Screen name="ProductForm" component={ProductFormScreen} />
+    <Stack.Screen name="ProductDetail" component={ProductDetailScreen} />
+    <Stack.Screen name="Khata" component={KhataScreen} />
+    <Stack.Screen name="CheckItem" component={CheckItemScreen} />
+    <Stack.Screen name="CustomerKhata" component={CustomerKhataScreen} />
     <Stack.Screen name="StockIn" component={StockInScreen} />
     <Stack.Screen name="Labels" component={LabelsScreen} />
     <Stack.Screen name="Checkout" component={CheckoutScreen} />

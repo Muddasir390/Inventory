@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { FlatList, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Minus, Plus, ScanLine, Search, Trash2 } from 'lucide-react-native';
@@ -26,11 +26,16 @@ export const SellScreen = ({ navigation }: any) => {
   const [warn, setWarn] = useState<string | null>(null);
   const [stockFor, setStockFor] = useState<Product | null>(null);
 
+  // the bill keeps product copies; refresh them so price/stock edits elsewhere apply here
+  useEffect(() => {
+    if (data) useCart.getState().sync(data);
+  }, [data]);
+
   const matches = useMemo(() => {
     const s = q.trim().toLowerCase();
     if (!s) return [];
     return (data ?? [])
-      .filter(p => p.name.toLowerCase().includes(s) || p.barcode === s || p.sku?.toLowerCase() === s)
+      .filter(p => p.name.toLowerCase().includes(s) || p.barcode?.toLowerCase() === s || p.sku?.toLowerCase() === s)
       .slice(0, 6);
   }, [data, q]);
 
@@ -108,7 +113,16 @@ export const SellScreen = ({ navigation }: any) => {
             <View style={styles.cartBottom}>
               <View style={[styles.stepper, { backgroundColor: colors.surfaceAlt }]}>
                 <Pressable onPress={() => item.qty <= 1 ? cart.remove(item.product.id) : cart.setQty(item.product.id, item.qty - 1)} style={styles.stepBtn}><Minus size={16} color={colors.text} /></Pressable>
-                <Text style={{ color: colors.text, fontWeight: '800', minWidth: 28, textAlign: 'center' }}>{item.qty}</Text>
+                <QtyInput
+                  qty={item.qty}
+                  max={item.product.stock}
+                  color={colors.text}
+                  onChange={n => cart.setQty(item.product.id, n)}
+                  onOverMax={() => {
+                    setWarn(`${item.product.name}: ${t('stock.onlyLeft', { n: item.product.stock })}`);
+                    setTimeout(() => setWarn(null), 2200);
+                  }}
+                />
                 <Pressable onPress={() => cart.setQty(item.product.id, item.qty + 1)} style={styles.stepBtn}><Plus size={16} color={colors.text} /></Pressable>
               </View>
               <View style={styles.flex} />
@@ -146,6 +160,46 @@ export const SellScreen = ({ navigation }: any) => {
   );
 };
 
+/**
+ * Quantity box between the − / + buttons. Typing updates the bill as you go (capped at stock);
+ * leaving it empty or 0 puts the previous quantity back, so a line is only removed with − or the bin.
+ */
+const QtyInput = ({ qty, max, color, onChange, onOverMax }: {
+  qty: number; max: number; color: string; onChange: (n: number) => void; onOverMax: () => void;
+}) => {
+  const [text, setText] = useState(String(qty));
+  const editing = useRef(false);
+  useEffect(() => {
+    if (!editing.current) setText(String(qty));
+  }, [qty]);
+  return (
+    <TextInput
+      value={text}
+      onFocus={() => { editing.current = true; }}
+      onChangeText={v => {
+        const clean = v.replace(',', '.').replace(/[^0-9.]/g, '').replace(/^(\d*\.\d{0,2}).*$/, '$1');
+        setText(clean);
+        const n = parseFloat(clean);
+        if (!(n > 0)) return;
+        if (n > max) {
+          onOverMax();
+          setText(String(max));
+          onChange(max);
+        } else onChange(n);
+      }}
+      onEndEditing={() => {
+        editing.current = false;
+        const n = parseFloat(text);
+        if (!(n > 0)) setText(String(qty));
+      }}
+      keyboardType="decimal-pad"
+      selectTextOnFocus
+      maxLength={7}
+      style={[styles.qty, { color }]}
+    />
+  );
+};
+
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   link: { color: '#fff', fontWeight: '700' },
@@ -161,6 +215,7 @@ const styles = StyleSheet.create({
   cartBottom: { flexDirection: 'row', alignItems: 'center', gap: 8 },
   stepper: { flexDirection: 'row', alignItems: 'center', borderRadius: 12 },
   stepBtn: { width: 36, height: 34, alignItems: 'center', justifyContent: 'center' },
+  qty: { minWidth: 44, height: 34, paddingVertical: 0, paddingHorizontal: 4, textAlign: 'center', fontWeight: '800', fontSize: 15 },
   disc: { width: 72, height: 34, borderRadius: 10, textAlign: 'center', paddingVertical: 0 },
   bar: { flexDirection: 'row', alignItems: 'center', padding: 16, gap: 12, borderTopWidth: 1 },
 });

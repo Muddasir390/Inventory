@@ -17,7 +17,15 @@ export const ReceiptScreen = ({ navigation, route }: any) => {
   const { colors } = useTheme();
   const shop = useShop(s => s.shop);
   const id: string = route.params.saleId;
-  const { data: sale, reload } = useFocusLoad(() => getSale(id), [id]);
+  const { data: sale, error, reload } = useFocusLoad(() => getSale(id), [id]);
+  if (error && !sale) {
+    return (
+      <View style={[styles.flex, { backgroundColor: colors.bg }]}>
+        <Header title={t('receipt.invoice')} />
+        <Text style={{ color: colors.danger, padding: 24, textAlign: 'center', fontWeight: '600' }}>{error}</Text>
+      </View>
+    );
+  }
   if (!sale || !shop) return <Loading />;
   const items = sale.sale_items ?? [];
   const html = () => receiptHtml(shop, sale, items);

@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react';
-import { Alert, KeyboardAvoidingView, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Alert, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { PackagePlus, X } from 'lucide-react-native';
 import { addStock } from '../data/api';
@@ -7,8 +7,10 @@ import { Product } from '../data/types';
 import { useTheme } from '../theme/ThemeContext';
 import { radius } from '../theme/palette';
 import { num, unitOf } from '../utils/format';
+import { useKeyboardHeight } from '../utils/useKeyboardHeight';
 import { Button } from './Button';
 import { TextField } from './TextField';
+import { PackPrice, PackPriceField, unitCost } from './PackPriceField';
 
 type Props = {
   product: Product | null;
@@ -23,14 +25,15 @@ type Props = {
 export const QuickStockModal = ({ product, reason, actionLabel, onClose, onDone }: Props) => {
   const { t } = useTranslation();
   const { colors } = useTheme();
+  const kb = useKeyboardHeight();
   const [qty, setQty] = useState('');
-  const [cost, setCost] = useState('');
+  const [cost, setCost] = useState<PackPrice>({ price: '', per: '1' });
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
     if (product) {
       setQty('');
-      setCost(product.purchase_price ? String(product.purchase_price) : '');
+      setCost({ price: product.purchase_price ? String(product.purchase_price) : '', per: '1' });
     }
   }, [product]);
 
@@ -43,10 +46,10 @@ export const QuickStockModal = ({ product, reason, actionLabel, onClose, onDone 
         product: product.id,
         qty: q,
         type: 'purchase',
-        cost: cost.trim() ? num(cost) : null,
+        cost: cost.price.trim() ? unitCost(cost) : null,
         supplier: null,
       });
-      onDone({ ...product, stock: Number(stock), purchase_price: cost.trim() ? num(cost) : product.purchase_price });
+      onDone({ ...product, stock: Number(stock), purchase_price: cost.price.trim() ? unitCost(cost) : product.purchase_price });
     } catch (e: any) {
       Alert.alert(t('common.error'), e.message);
     } finally {
@@ -56,10 +59,10 @@ export const QuickStockModal = ({ product, reason, actionLabel, onClose, onDone 
 
   return (
     <Modal visible={!!product} transparent animationType="fade" onRequestClose={onClose} statusBarTranslucent>
-      <KeyboardAvoidingView behavior="padding" style={styles.fill}>
+      <View style={styles.fill}>
         <Pressable style={styles.backdrop} onPress={onClose} />
         {product ? (
-          <View style={[styles.sheet, { backgroundColor: colors.surface }]}>
+          <View style={[styles.sheet, { backgroundColor: colors.surface, paddingBottom: 28 + kb }]}>
             <View style={styles.top}>
               <View style={[styles.icon, { backgroundColor: colors.primary + '22' }]}>
                 <PackagePlus color={colors.primary} size={22} />
@@ -73,11 +76,11 @@ export const QuickStockModal = ({ product, reason, actionLabel, onClose, onDone 
               <Pressable onPress={onClose} hitSlop={10}><X color={colors.textMuted} size={22} /></Pressable>
             </View>
             <TextField label={t('stock.qtyToAdd')} value={qty} onChangeText={setQty} keyboardType="decimal-pad" autoFocus />
-            <TextField label={t('products.purchasePrice')} value={cost} onChangeText={setCost} keyboardType="decimal-pad" />
+            <PackPriceField value={cost} onChange={setCost} unit={unitOf(product.unit)} />
             <Button title={actionLabel ?? t('stock.addStock')} onPress={save} loading={busy} />
           </View>
         ) : null}
-      </KeyboardAvoidingView>
+      </View>
     </Modal>
   );
 };

@@ -12,7 +12,8 @@ type SettingsState = {
   language: Language;
   load: () => Promise<void>;
   setThemeMode: (m: ThemeMode) => void;
-  setLanguage: (l: Language) => void;
+  /** Resolves once the choice is saved, so a reload right after keeps it. */
+  setLanguage: (l: Language) => Promise<void>;
 };
 
 const persist = (s: SettingsState) =>
@@ -39,8 +40,8 @@ export const useSettings = create<SettingsState>((set, get) => ({
     set({ themeMode });
     persist(get());
   },
-  setLanguage: language => {
+  setLanguage: async language => {
     set({ language });
-    persist(get());
+    await persist(get());
   },
 }));

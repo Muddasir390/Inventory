@@ -32,7 +32,10 @@ export const ExpensesScreen = () => {
   const del = (id: string) =>
     Alert.alert(t('common.delete'), '', [
       { text: t('common.cancel'), style: 'cancel' },
-      { text: t('common.delete'), style: 'destructive', onPress: async () => { await deleteExpense(id).catch(() => {}); reload(); } },
+      { text: t('common.delete'), style: 'destructive', onPress: async () => {
+        try { await deleteExpense(id); } catch (e: any) { Alert.alert(t('common.error'), e.message); }
+        reload();
+      } },
     ]);
 
   return (

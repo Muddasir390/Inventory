@@ -11,6 +11,8 @@ type CartState = {
   customerName: string;
   customerPhone: string;
   add: (p: Product) => boolean; // false when out of stock
+  /** Refresh cart lines with the latest product data (price, stock); drops deleted products. */
+  sync: (products: Product[]) => void;
   setQty: (id: string, qty: number) => void;
   setLineDiscount: (id: string, d: number) => void;
   remove: (id: string) => void;
@@ -27,8 +29,10 @@ export const useCart = create<CartState>((set, get) => ({
   customerPhone: '',
   add: p => {
     const existing = get().items.find(i => i.product.id === p.id);
-    const nextQty = (existing?.qty ?? 0) + 1;
-    if (nextQty > p.stock) return false;
+    // add one unit, or whatever is left when less than one unit remains (e.g. 0.5 kg)
+    const left = Math.round((p.stock - (existing?.qty ?? 0)) * 100) / 100;
+    if (left <= 0) return false;
+    const nextQty = Math.round(((existing?.qty ?? 0) + Math.min(1, left)) * 100) / 100;
     set({
       items: existing
         ? get().items.map(i => (i.product.id === p.id ? { ...i, product: p, qty: nextQty } : i))
@@ -36,11 +40,22 @@ export const useCart = create<CartState>((set, get) => ({
     });
     return true;
   },
+  sync: products => {
+    const byId = new Map(products.map(p => [p.id, p]));
+    const items = get().items
+      .filter(i => byId.has(i.product.id))
+      .map(i => {
+        const product = byId.get(i.product.id)!;
+        return { ...i, product, qty: Math.min(i.qty, Math.max(product.stock, 0)) };
+      })
+      .filter(i => i.qty > 0);
+    set({ items });
+  },
   setQty: (id, qty) =>
     set({
       items: get().items.map(i =>
         i.product.id === id
-          ? { ...i, qty: Math.max(0, Math.min(qty, i.product.stock)) }
+          ? { ...i, qty: Math.max(0, Math.min(Math.round(qty * 100) / 100, i.product.stock)) }
           : i,
       ),
     }),

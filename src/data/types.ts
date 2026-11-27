@@ -13,6 +13,14 @@ export type Product = {
   is_active: boolean;
 };
 export type Category = { id: string; name: string };
+export type ProductDetail = {
+  product: Product;
+  category: string | null;
+  /** Units sold (completed sales only); revenue/profit are line totals before bill-level discounts. */
+  sold: { today: number; d7: number; d30: number; revenue30: number; profit30: number };
+  lastSoldAt: string | null;
+  lastRestock: { qty: number; at: string; supplier: string | null } | null;
+};
 export type Sale = {
   id: string;
   invoice_no: number;
@@ -53,4 +61,22 @@ export type Report = {
   expenses: number;
   daily: { day: string; revenue: number; profit: number }[];
   top: { name: string; qty: number; profit: number }[];
+};
+export type Customer = {
+  id: string;
+  name: string;
+  phone: string;
+  created_at: string;
+  /** Positive: the customer owes the shop. Negative: the shop holds the customer's advance. */
+  balance: number;
+  last_entry_at: string | null;
+};
+export type KhataEntry = {
+  id: string;
+  customer_id: string;
+  type: 'gave' | 'got';
+  amount: number;
+  note: string | null;
+  sale_id: string | null;
+  created_at: string;
 };

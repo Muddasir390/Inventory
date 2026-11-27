@@ -53,7 +53,7 @@ export const ProductsScreen = ({ navigation, route }: any) => {
             placeholderTextColor={colors.textMuted}
             style={[styles.input, { color: colors.text }]}
           />
-          <Pressable onPress={() => navigation.navigate('Scanner', { mode: 'form' })} hitSlop={8}>
+          <Pressable onPress={() => navigation.navigate('Scanner', { mode: 'lookup' })} hitSlop={8}>
             <ScanLine size={20} color={colors.primary} />
           </Pressable>
         </View>
@@ -76,7 +76,7 @@ export const ProductsScreen = ({ navigation, route }: any) => {
           renderItem={({ item: p, index }) => {
             const isLow = p.stock <= p.low_stock_level;
             return (
-              <Pressable onPress={() => navigation.navigate('ProductForm', { id: p.id })}>
+              <Pressable onPress={() => navigation.navigate('ProductDetail', { id: p.id })}>
                 <Row index={index}>
                   <Thumb uri={p.image_url} />
                   <View style={styles.flex}>

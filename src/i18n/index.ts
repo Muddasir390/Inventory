@@ -1,6 +1,6 @@
 import i18n from 'i18next';
 import { initReactI18next } from 'react-i18next';
-import { I18nManager } from 'react-native';
+import { I18nManager, NativeModules } from 'react-native';
 import en from './en';
 import ur from './ur';
 import type { Language } from '../store/settingsStore';
@@ -25,3 +25,14 @@ export const applyLanguage = (lang: Language): boolean => {
 };
 
 export default i18n;
+
+/**
+ * Reloads the app so a new layout direction (LTR ↔ RTL) takes effect.
+ * Returns false where the native module isn't available (e.g. iOS for now): the caller asks for a manual restart.
+ */
+export const reloadForLayout = (): boolean => {
+  const m = NativeModules.AppRestart;
+  if (!m?.restart) return false;
+  m.restart();
+  return true;
+};

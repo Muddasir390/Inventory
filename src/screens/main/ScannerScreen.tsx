@@ -2,7 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Camera, useCameraDevice, useCameraPermission, useCodeScanner } from 'react-native-vision-camera';
 import { useTranslation } from 'react-i18next';
-import { Check, Minus, Plus, ScanLine, ShoppingCart, Trash2, X } from 'lucide-react-native';
+import { Check, Minus, PackagePlus, Plus, ScanLine, ShoppingCart, Trash2, X } from 'lucide-react-native';
 import Animated, { FadeInDown, FadeOutUp } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { findByBarcode } from '../../data/api';
@@ -22,7 +22,7 @@ export const ScannerScreen = ({ navigation, route }: any) => {
   const { t } = useTranslation();
   const insets = useSafeAreaInsets();
   const { colors } = useTheme();
-  const mode: 'sell' | 'form' = route.params.mode;
+  const mode: 'sell' | 'form' | 'lookup' = route.params.mode;
   const device = useCameraDevice('back');
   const { hasPermission, requestPermission } = useCameraPermission();
   const [pending, setPending] = useState<Pending | null>(null); // scanned item awaiting an action
@@ -67,11 +67,16 @@ export const ScannerScreen = ({ navigation, route }: any) => {
           return;
         }
         const p = await findByBarcode(code);
+        if (mode === 'lookup' && p) {
+          navigation.replace('ProductDetail', { id: p.id, fromScan: true });
+          return;
+        }
         setQty(1);
         setPending({ code, product: p });
       } catch (e: any) {
         busy.current = false;
         setToast(e.message);
+        setTimeout(() => setToast(null), 2500);
       }
     },
     [mode, navigation, setScan],
@@ -87,8 +92,10 @@ export const ScannerScreen = ({ navigation, route }: any) => {
   const confirmAdd = () => {
     const p = pending?.product;
     if (!p) return;
-    for (let i = 0; i < qty; i++) if (!add(p)) break;
-    setToast(`${p.name}  ×${useCart.getState().items.find(i => i.product.id === p.id)?.qty ?? qty}`);
+    let added = 0;
+    for (let i = 0; i < qty; i++) if (add(p)) added++; else break;
+    const now = useCart.getState().items.find(i => i.product.id === p.id)?.qty ?? 0;
+    setToast(added ? `${p.name}  ×${now}` : `${p.name}: ${t('stock.onlyLeft', { n: p.stock })}`);
     setTimeout(() => setToast(null), 1600);
     resume();
   };
@@ -122,7 +129,7 @@ export const ScannerScreen = ({ navigation, route }: any) => {
       <Camera style={StyleSheet.absoluteFill} device={device} isActive={!paused} codeScanner={scanner} />
       <View style={[StyleSheet.absoluteFill, styles.frameWrap]} pointerEvents="none">
         <View style={[styles.frame, paused && { borderColor: 'rgba(255,255,255,0.3)' }]} />
-        <Text style={styles.hint}>{t('scan.hint')}</Text>
+        <Text style={styles.hint}>{mode === 'lookup' ? t('scan.lookupHint') : t('scan.hint')}</Text>
       </View>
       <Pressable onPress={() => navigation.goBack()} style={[styles.close, { top: insets.top + 12 }]}>
         <X color="#fff" size={24} />
@@ -181,7 +188,20 @@ export const ScannerScreen = ({ navigation, route }: any) => {
               )}
             </>
           ) : (
-            <Text style={[styles.pName, { color: colors.text }]}>{t('scan.notFound')}: {pending.code}</Text>
+            <>
+              <Text style={[styles.pName, { color: colors.text }]}>{t('scan.notFound')}: {pending.code}</Text>
+              {mode === 'lookup' ? (
+                <Pressable
+                  onPress={() => {
+                    setScan(pending.code); // ProductForm picks this up as the barcode
+                    navigation.replace('ProductForm');
+                  }}
+                  style={[styles.newBtn, { backgroundColor: colors.primary }]}>
+                  <PackagePlus color={colors.onPrimary} size={18} />
+                  <Text style={{ color: colors.onPrimary, fontWeight: '800' }}>{t('scan.addAsNew')}</Text>
+                </Pressable>
+              ) : null}
+            </>
           )}
           <Pressable onPress={resume} style={styles.next}>
             <ScanLine color="#2563EB" size={18} />
@@ -278,6 +298,7 @@ const styles = StyleSheet.create({
   stepRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 28 },
   stepBtn: { width: 52, height: 52, borderRadius: 26, backgroundColor: '#FFE9E0', alignItems: 'center', justifyContent: 'center' },
   stepQty: { fontSize: 30, fontWeight: '800', color: '#0F172A', minWidth: 48, textAlign: 'center' },
+  newBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 50, borderRadius: 25 },
   next: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, height: 44 },
   nextTxt: { color: '#2563EB', fontWeight: '800', fontSize: 15 },
   list: { flexGrow: 0 },

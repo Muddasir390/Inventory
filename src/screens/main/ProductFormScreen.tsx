@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
-import { Camera, ScanLine, Sparkles } from 'lucide-react-native';
+import { Camera, ScanLine, Sparkles, X } from 'lucide-react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { QuickStockModal } from '../../components/QuickStockModal';
+import { PackPriceField, unitCost } from '../../components/PackPriceField';
 import { Button } from '../../components/Button';
 import { BarcodeView } from '../../components/BarcodeView';
 import { TextField } from '../../components/TextField';
@@ -13,6 +14,7 @@ import {
   archiveProduct,
   createCategory,
   createProduct,
+  deleteCategory,
   getProduct,
   listCategories,
   updateProduct,
@@ -39,10 +41,11 @@ export const ProductFormScreen = ({ navigation, route }: any) => {
   const [prod, setProd] = useState<Product | null>(null);
   const [stockOpen, setStockOpen] = useState(false);
   const [f, setF] = useState({
-    name: '', barcode: '', sku: '', sale: '', purchase: '', stock: '', low: '5', unit: 'pcs',
+    name: '', barcode: '', sku: '', sale: '', purchase: { price: '', per: '1' }, stock: '', low: '5', unit: 'pcs',
     category_id: null as string | null, image_url: null as string | null,
   });
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [costEdited, setCostEdited] = useState(false);
   const set = (k: keyof typeof f) => (v: any) => setF(p => ({ ...p, [k]: v }));
 
   useEffect(() => {
@@ -52,7 +55,7 @@ export const ProductFormScreen = ({ navigation, route }: any) => {
         setProd(p);
         setF({
           name: p.name, barcode: p.barcode ?? '', sku: p.sku ?? '',
-          sale: String(p.sale_price), purchase: String(p.purchase_price),
+          sale: String(p.sale_price), purchase: { price: p.purchase_price ? String(p.purchase_price) : '', per: '1' },
           stock: String(p.stock), low: String(p.low_stock_level), unit: unitOf(p.unit),
           category_id: p.category_id, image_url: p.image_url,
         });
@@ -61,15 +64,21 @@ export const ProductFormScreen = ({ navigation, route }: any) => {
     }
   }, [id, t]);
 
-  // pick up a barcode returned from the scanner
+  // pick up a barcode returned from the scanner; refresh stock/cost changed on another screen
   useFocusEffect(
     React.useCallback(() => {
+      if (id && ready) {
+        getProduct(id).then(p => {
+          setProd(p);
+          if (!costEdited) setF(x => ({ ...x, purchase: { price: p.purchase_price ? String(p.purchase_price) : '', per: '1' } }));
+        }).catch(() => {});
+      }
       const code = useScan.getState().code;
       if (code) {
         setF(p => ({ ...p, barcode: code }));
         useScan.getState().set(null);
       }
-    }, []),
+    }, [id, ready, costEdited]),
   );
 
   const addCategory = async () => {
@@ -81,6 +90,18 @@ export const ProductFormScreen = ({ navigation, route }: any) => {
       setNewCat('');
     } catch (e: any) { Alert.alert(t('common.error'), e.message); }
   };
+
+  const removeCategory = (c: Category) =>
+    Alert.alert(t('products.deleteCatTitle', { name: c.name }), t('products.deleteCatMsg'), [
+      { text: t('common.cancel'), style: 'cancel' },
+      { text: t('common.delete'), style: 'destructive', onPress: async () => {
+          try {
+            await deleteCategory(c.id);
+            setCats(p => p.filter(x => x.id !== c.id));
+            setF(p => (p.category_id === c.id ? { ...p, category_id: null } : p));
+          } catch (e: any) { Alert.alert(t('common.error'), e.message); }
+      } },
+    ]);
 
   const pickImage = async () => {
     if (!shop) return;
@@ -102,7 +123,7 @@ export const ProductFormScreen = ({ navigation, route }: any) => {
       barcode: f.barcode.trim() || null,
       sku: f.sku.trim() || null,
       sale_price: num(f.sale),
-      purchase_price: num(f.purchase),
+      ...(!id || costEdited ? { purchase_price: unitCost(f.purchase) } : {}),
       low_stock_level: num(f.low),
       unit: f.unit.trim() || 'pcs',
       category_id: f.category_id,
@@ -122,7 +143,7 @@ export const ProductFormScreen = ({ navigation, route }: any) => {
     Alert.alert(t('products.deleteTitle'), t('products.deleteMsg'), [
       { text: t('common.cancel'), style: 'cancel' },
       { text: t('common.delete'), style: 'destructive', onPress: async () => {
-          try { await archiveProduct(id!); navigation.goBack(); } catch (e: any) { Alert.alert(t('common.error'), e.message); }
+          try { await archiveProduct(id!); navigation.navigate('Tabs', { screen: 'Products' }); } catch (e: any) { Alert.alert(t('common.error'), e.message); }
       } },
     ]);
 
@@ -156,7 +177,19 @@ export const ProductFormScreen = ({ navigation, route }: any) => {
         <Label>{t('products.category')}</Label>
         <View style={styles.wrap}>
           <Chip label={t('products.none')} active={!f.category_id} onPress={() => set('category_id')(null)} />
-          {cats.map(c => <Chip key={c.id} label={c.name} active={f.category_id === c.id} onPress={() => set('category_id')(c.id)} />)}
+          {cats.map(c => {
+            const on = f.category_id === c.id;
+            return (
+              <View key={c.id} style={[styles.cat, { backgroundColor: on ? colors.primary : colors.surfaceAlt }]}>
+                <Pressable onPress={() => set('category_id')(c.id)} style={styles.catLabel}>
+                  <Text style={{ color: on ? colors.onPrimary : colors.textMuted, fontWeight: '700' }}>{c.name}</Text>
+                </Pressable>
+                <Pressable onPress={() => removeCategory(c)} hitSlop={8} style={styles.catX} accessibilityLabel={`${t('common.delete')} ${c.name}`}>
+                  <X size={14} color={on ? colors.onPrimary : colors.textMuted} />
+                </Pressable>
+              </View>
+            );
+          })}
         </View>
         <View style={styles.inline}>
           <View style={styles.flex}><TextField label={t('products.newCategory')} value={newCat} onChangeText={setNewCat} /></View>
@@ -177,7 +210,7 @@ export const ProductFormScreen = ({ navigation, route }: any) => {
         {f.barcode ? (
           <View style={styles.bc}>
             <BarcodeView value={f.barcode} height={60} />
-            {id ? (
+            {id && prod?.barcode && prod.barcode === f.barcode.trim() ? (
               <Pressable onPress={() => navigation.navigate('Labels', { productId: id })} style={{ marginTop: 10 }}>
                 <Text style={{ color: colors.primary, fontWeight: '700' }}>{t('labels.print')}</Text>
               </Pressable>
@@ -187,7 +220,7 @@ export const ProductFormScreen = ({ navigation, route }: any) => {
 
         <TextField label={t('products.sku')} value={f.sku} onChangeText={set('sku')} />
         <TextField label={t('products.salePrice')} value={f.sale} onChangeText={set('sale')} keyboardType="decimal-pad" error={errors.sale} />
-        <TextField label={t('products.purchasePrice')} value={f.purchase} onChangeText={set('purchase')} keyboardType="decimal-pad" />
+        <PackPriceField value={f.purchase} onChange={v => { setCostEdited(true); set('purchase')(v); }} unit={f.unit} />
         {!id ? <TextField label={t('products.openingStock')} value={f.stock} onChangeText={set('stock')} keyboardType="decimal-pad" /> : null}
         <Label>{t('products.unit')}</Label>
         <View style={styles.wrap}>
@@ -209,7 +242,7 @@ export const ProductFormScreen = ({ navigation, route }: any) => {
       <QuickStockModal
         product={stockOpen ? prod : null}
         onClose={() => setStockOpen(false)}
-        onDone={p => { setProd(p); setStockOpen(false); set('purchase')(String(p.purchase_price)); }}
+        onDone={p => { setProd(p); setStockOpen(false); set('purchase')({ price: String(p.purchase_price), per: '1' }); }}
       />
     </KeyboardScreen>
   );
@@ -226,4 +259,7 @@ const styles = StyleSheet.create({
   stockCard: { flexDirection: 'row', alignItems: 'center', gap: 12, padding: 16, borderRadius: 20, borderWidth: 1, marginBottom: 18 },
   stockBtn: { paddingHorizontal: 18, height: 44, borderRadius: 22, alignItems: 'center', justifyContent: 'center' },
   bc: { alignItems: 'center', marginBottom: 16 },
+  cat: { flexDirection: 'row', alignItems: 'center', height: 38, borderRadius: 19, paddingLeft: 16, paddingRight: 6 },
+  catLabel: { height: 38, justifyContent: 'center' },
+  catX: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center', marginLeft: 4 },
 });

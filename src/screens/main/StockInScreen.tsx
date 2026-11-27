@@ -1,14 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { Alert, FlatList, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useTranslation } from 'react-i18next';
 import { Button } from '../../components/Button';
 import { TextField } from '../../components/TextField';
+import { PackPrice, PackPriceField, unitCost } from '../../components/PackPriceField';
 import { KeyboardScreen } from '../../components/KeyboardScreen';
 import { Chip, Header, Row, Thumb } from '../../components/ui';
 import { addStock, listProducts } from '../../data/api';
 import { Product } from '../../data/types';
 import { useTheme } from '../../theme/ThemeContext';
-import { money, num } from '../../utils/format';
+import { money, num, unitOf } from '../../utils/format';
 import { useFocusLoad } from '../../utils/useFocusLoad';
 
 /** Purchase / stock-in screen: this is where the owner records the (private) purchase rate. */
@@ -19,13 +20,17 @@ export const StockInScreen = ({ navigation, route }: any) => {
   const [sel, setSel] = useState<Product | null>(null);
   const [q, setQ] = useState('');
   const [qty, setQty] = useState('');
-  const [cost, setCost] = useState('');
+  const [cost, setCost] = useState<PackPrice>({ price: '', per: '1' });
   const [supplier, setSupplier] = useState('');
   const [mode, setMode] = useState<'purchase' | 'adjustment'>('purchase');
   const [busy, setBusy] = useState(false);
 
   const preset = route.params?.productId;
   const product = sel ?? data?.find(p => p.id === preset) ?? null;
+  useEffect(() => {
+    if (product && !cost.price) setCost({ price: product.purchase_price ? String(product.purchase_price) : '', per: '1' });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [product?.id]);
   const matches = useMemo(() => {
     const s = q.trim().toLowerCase();
     return s ? (data ?? []).filter(p => p.name.toLowerCase().includes(s) || p.barcode?.includes(s)).slice(0, 6) : [];
@@ -38,7 +43,7 @@ export const StockInScreen = ({ navigation, route }: any) => {
       const signed = mode === 'adjustment' ? num(qty) : Math.abs(num(qty));
       await addStock({
         product: product.id, qty: signed, type: mode,
-        cost: mode === 'purchase' && cost ? num(cost) : null,
+        cost: mode === 'purchase' && cost.price.trim() ? unitCost(cost) : null,
         supplier: supplier.trim() || null,
       });
       navigation.goBack();
@@ -74,7 +79,7 @@ export const StockInScreen = ({ navigation, route }: any) => {
               keyExtractor={p => p.id}
               ItemSeparatorComponent={() => <View style={styles.sep} />}
               renderItem={({ item }) => (
-                <Pressable onPress={() => { setSel(item); setCost(String(item.purchase_price)); }}>
+                <Pressable onPress={() => { setSel(item); setCost({ price: item.purchase_price ? String(item.purchase_price) : '', per: '1' }); }}>
                   <Row><Thumb uri={item.image_url} size={40} /><Text style={{ color: colors.text, fontWeight: '700' }}>{item.name}</Text></Row>
                 </Pressable>
               )}
@@ -84,7 +89,7 @@ export const StockInScreen = ({ navigation, route }: any) => {
         <TextField label={mode === 'purchase' ? t('stock.qtyIn') : t('stock.qtyAdjust')} value={qty} onChangeText={setQty} keyboardType="numbers-and-punctuation" />
         {mode === 'purchase' ? (
           <>
-            <TextField label={t('products.purchasePrice')} value={cost} onChangeText={setCost} keyboardType="decimal-pad" />
+            <PackPriceField value={cost} onChange={setCost} unit={unitOf(product?.unit)} />
             <TextField label={t('stock.supplier')} value={supplier} onChangeText={setSupplier} />
           </>
         ) : null}
