@@ -62,7 +62,7 @@ export default {
     sendWhatsApp: 'Send khata on WhatsApp', noWhatsApp: 'Could not open WhatsApp.',
     msgHello: 'Khata of {{name}}', msgAll: 'All entries:', msgRecent: 'Last {{n}} entries:',
     msgDue: 'Balance due: {{amount}}', msgAdvance: 'Advance with us: {{amount}}', msgSettled: 'Account settled. Thank you!',
-    homeSub: '{{n}} customers owe you',
+    homeSub_one: '{{count}} customer owes you', homeSub_other: '{{count}} customers owe you',
     existing: 'Existing khata: {{name}} · balance {{amount}}', willCreate: 'New khata will be created for this customer',
     paidNow: 'Paid now (optional)', extra: 'Add extra to khata (optional)', extraLine: 'Extra added',
     toKhata: 'Added to khata', newBalance: 'New khata balance',

@@ -64,7 +64,7 @@ const ur: typeof en = {
     sendWhatsApp: 'کھاتہ واٹس ایپ پر بھیجیں', noWhatsApp: 'واٹس ایپ نہیں کھل سکا۔',
     msgHello: '{{name}} کا کھاتہ', msgAll: 'تمام اندراجات:', msgRecent: 'آخری {{n}} اندراجات:',
     msgDue: 'بقایا رقم: {{amount}}', msgAdvance: 'ہمارے پاس ایڈوانس: {{amount}}', msgSettled: 'حساب برابر ہے۔ شکریہ!',
-    homeSub: '{{n}} گاہکوں کا ادھار باقی ہے',
+    homeSub_one: '{{count}} گاہک کا ادھار باقی ہے', homeSub_other: '{{count}} گاہکوں کا ادھار باقی ہے',
     existing: 'موجودہ کھاتہ: {{name}} · بقایا {{amount}}', willCreate: 'اس گاہک کا نیا کھاتہ بنے گا',
     paidNow: 'ابھی ادا کیے (اختیاری)', extra: 'کھاتے میں اضافی رقم (اختیاری)', extraLine: 'اضافی رقم',
     toKhata: 'کھاتے میں شامل', newBalance: 'کھاتے کا نیا بقایا',

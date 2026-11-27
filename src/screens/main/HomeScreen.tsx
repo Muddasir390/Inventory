@@ -99,7 +99,7 @@ export const HomeScreen = ({ navigation }: any) => {
             <View style={[styles.bubble, { backgroundColor: colors.danger + '22' }]}><BookOpen color={colors.danger} size={20} /></View>
             <View style={styles.flex}>
               <Text style={{ color: colors.text, fontWeight: '800', fontSize: 16 }}>{t('khata.title')}</Text>
-              <Text style={{ color: colors.textMuted, fontWeight: '600' }}>{data ? t('khata.homeSub', { n: data.owing }) : '–'}</Text>
+              <Text style={{ color: colors.textMuted, fontWeight: '600' }}>{data ? t('khata.homeSub', { count: data.owing }) : '–'}</Text>
             </View>
             <Text style={{ color: colors.danger, fontWeight: '800', fontSize: 16 }}>{data ? money(data.udhaar) : ''}</Text>
             <ChevronRight color={colors.textMuted} size={18} />
