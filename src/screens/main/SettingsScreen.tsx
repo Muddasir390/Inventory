@@ -1,8 +1,9 @@
 import React, { useState } from 'react';
-import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Linking, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTranslation } from 'react-i18next';
-import { BookOpen, ChevronRight, Download, Receipt, Store, Trash2, Wallet } from 'lucide-react-native';
+import { BookOpen, ChevronRight, Download, Receipt, ShieldCheck, Store, Trash2, Wallet } from 'lucide-react-native';
+import { PRIVACY_POLICY_URL } from '../../config';
 import { Button } from '../../components/Button';
 import { Card } from '../../components/Card';
 import { Segmented } from '../../components/Segmented';
@@ -79,6 +80,7 @@ export const SettingsScreen = ({ navigation }: any) => {
         {link(t('expenses.title'), Wallet, () => navigation.navigate('Expenses'))}
         {link(t('settings.exportProducts'), Download, exportProducts)}
         {link(t('settings.exportSales'), Download, exportSales)}
+        {link(t('settings.privacy'), ShieldCheck, () => Linking.openURL(PRIVACY_POLICY_URL))}
       </Card>
       <Card delay={60}>
         <Text style={h}>{t('settings.theme')}</Text>

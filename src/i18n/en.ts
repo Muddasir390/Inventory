@@ -87,7 +87,7 @@ export default {
     invoice: 'Invoice', void: 'Void sale', voidTitle: 'Void this sale?',
     voidMsg: 'Stock will be returned and the sale removed from profit.', done: 'Done',
   },
-  sales: { title: 'Sales history', empty: 'No sales yet.' },
+  sales: { title: 'Sales history', empty: 'No sales yet.', search: 'Search invoice #, customer or phone', noMatch: 'No sales match your search.' },
   expenses: { title: 'Expenses', name: 'What was it for?', amount: 'Amount (PKR)', empty: 'No expenses recorded.', need: 'Enter a name and an amount.' },
   profit: {
     title: 'Profit', today: 'Today', '7d': '7 days', '30d': '30 days', month: 'This month',
@@ -103,6 +103,7 @@ export default {
     language: 'Language', account: 'Account', signOut: 'Sign out',
     exportProducts: 'Export products (CSV)', exportSales: 'Export sales (CSV)',
     restartRtl: 'Please close and reopen the app to apply the language layout.',
+    privacy: 'Privacy policy',
     deleteAccount: 'Delete account', deleting: 'Deleting…', deleteYes: 'Yes, delete everything',
     deleteTitle: 'Delete account permanently?',
     deleteMsg: 'This will permanently delete your login, shop, products, sales, expenses and udhaar book. This cannot be undone.',

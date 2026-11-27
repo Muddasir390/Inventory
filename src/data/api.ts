@@ -183,6 +183,37 @@ export const listSales = async (): Promise<Sale[]> =>
       .limit(200),
   );
 
+/**
+ * Server-side search over all sales (not just the latest 200 the list loads).
+ *  - "#125": invoice 125 only
+ *  - "125": invoice 125; from 4 digits up also customer phones containing it (e.g. "4567")
+ *  - text: customer name or phone
+ */
+export const searchSales = async (raw: string): Promise<Sale[]> => {
+  const invoiceOnly = raw.trim().startsWith('#');
+  // characters that would break PostgREST's or() filter syntax
+  const q = raw.trim().replace(/^#/, '').replace(/[,()*%\\]/g, ' ').trim();
+  if (!q) return [];
+  let query = supabase.from('sales').select('*');
+  if (/^\d+$/.test(q)) {
+    const n = Number(q);
+    const isInvoice = Number.isSafeInteger(n) && n <= 2147483647;
+    if (invoiceOnly || q.length < 4) {
+      if (!isInvoice) return [];
+      query = query.eq('invoice_no', n);
+    } else {
+      query = isInvoice
+        ? query.or(`invoice_no.eq.${n},customer_phone.ilike.*${q}*`)
+        : query.ilike('customer_phone', `%${q}%`);
+    }
+  } else {
+    query = query.or(`customer_name.ilike.*${q}*,customer_phone.ilike.*${q}*`);
+  }
+  const rows = unwrap<Sale[]>(await query.order('created_at', { ascending: false }).limit(100));
+  // an exact invoice-number hit goes first
+  return rows.sort((a, b) => Number(String(b.invoice_no) === q) - Number(String(a.invoice_no) === q));
+};
+
 export const getSale = async (id: string): Promise<Sale> =>
   unwrap(
     await supabase.from('sales').select('*, sale_items(*)').eq('id', id).single(),
