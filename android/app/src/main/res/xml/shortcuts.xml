@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Long-press menu on the launcher icon. Each opens inventorypro://<path>, handled by React Navigation linking. -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut android:shortcutId="sell" android:enabled="true" android:icon="@drawable/ic_shortcut_sell"
+        android:shortcutShortLabel="@string/shortcut_sell">
+        <intent android:action="android.intent.action.VIEW" android:data="inventorypro://sell"
+            android:targetPackage="com.inventory" android:targetClass="com.inventory.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="check" android:enabled="true" android:icon="@drawable/ic_shortcut_check"
+        android:shortcutShortLabel="@string/shortcut_check">
+        <intent android:action="android.intent.action.VIEW" android:data="inventorypro://check"
+            android:targetPackage="com.inventory" android:targetClass="com.inventory.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="add_product" android:enabled="true" android:icon="@drawable/ic_shortcut_add"
+        android:shortcutShortLabel="@string/shortcut_add">
+        <intent android:action="android.intent.action.VIEW" android:data="inventorypro://add-product"
+            android:targetPackage="com.inventory" android:targetClass="com.inventory.MainActivity" />
+    </shortcut>
+    <shortcut android:shortcutId="udhaar" android:enabled="true" android:icon="@drawable/ic_shortcut_udhaar"
+        android:shortcutShortLabel="@string/shortcut_udhaar">
+        <intent android:action="android.intent.action.VIEW" android:data="inventorypro://udhaar"
+            android:targetPackage="com.inventory" android:targetClass="com.inventory.MainActivity" />
+    </shortcut>
+</shortcuts>

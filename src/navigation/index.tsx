@@ -1,5 +1,5 @@
 import React from 'react';
-import { NavigationContainer, DefaultTheme, DarkTheme } from '@react-navigation/native';
+import { NavigationContainer, DefaultTheme, DarkTheme, LinkingOptions } from '@react-navigation/native';
 import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { useTranslation } from 'react-i18next';
@@ -73,12 +73,30 @@ const AppStack = () => (
   </Stack.Navigator>
 );
 
+/**
+ * Deep links used by the launcher's long-press shortcuts (android/app/src/main/res/xml/shortcuts.xml).
+ * Signed-out users simply land on the sign-in screen: those routes don't exist in the auth stack.
+ */
+const linking: LinkingOptions<any> = {
+  prefixes: ['inventorypro://'],
+  config: {
+    initialRouteName: 'Tabs', // keep the dashboard underneath, so Back works
+    screens: {
+      Tabs: { screens: { Sell: 'sell' } },
+      CheckItem: 'check',
+      ProductForm: 'add-product',
+      Khata: 'udhaar',
+    },
+  },
+};
+
 export const RootNavigation = () => {
   const { colors, isDark } = useTheme();
   const session = useAuth(s => s.session);
   const base = isDark ? DarkTheme : DefaultTheme;
   return (
     <NavigationContainer
+      linking={linking}
       theme={{ ...base, colors: { ...base.colors, background: colors.bg, card: colors.surface, text: colors.text, border: colors.border, primary: colors.primary } }}>
       {session ? <AppStack /> : <AuthStack />}
     </NavigationContainer>

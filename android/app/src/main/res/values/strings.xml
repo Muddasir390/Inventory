@@ -1,3 +1,7 @@
 <resources>
     <string name="app_name">Inventory Pro</string>
+    <string name="shortcut_sell">Sell</string>
+    <string name="shortcut_check">Check item</string>
+    <string name="shortcut_add">Add product</string>
+    <string name="shortcut_udhaar">Udhaar book</string>
 </resources>

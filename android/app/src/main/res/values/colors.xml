@@ -1,0 +1,6 @@
+<resources>
+    <!-- Brand navy: system splash background; the React Native splash starts on the same colour. -->
+    <color name="splash_background">#172554</color>
+    <!-- Window colour behind the app after startup (matches the RN theme background). -->
+    <color name="app_background">#F5F7FB</color>
+</resources>
